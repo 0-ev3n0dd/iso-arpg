@@ -21,82 +21,80 @@ let seed = 1337; function srand() { seed = (seed * 16807) % 2147483647; return s
 
 // ---------- input ----------
 const keys = {};
-const mouse = { x: 0, y: 0, moved: -10 };
+const mouse = { x: 0, y: 0, moved: -10, down: false };
 let buffer = null;
+const KEYMAP = { Digit1: 's1', Digit2: 's2', Digit3: 's3', Digit4: 's4', KeyF: 'sig', KeyR: 'ult', Space: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge' };
 addEventListener('keydown', e => {
   if (['Space', 'Tab', 'ShiftLeft', 'ShiftRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
   if (G.over) { if (e.code === 'Enter') restart(); return; }
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') request('DASH');
-  else if (e.code === 'KeyF') request('F');
-  else if (e.code === 'KeyQ') request('Q');
-  else if (e.code === 'KeyE') request('E');
-  else if (e.code === 'KeyR') request('R');
-  else if (e.code === 'KeyH' || e.code === 'Tab') G.showMoves = !G.showMoves;
+  if (KEYMAP[e.code]) request(KEYMAP[e.code]);
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 cvs.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = G.now; });
-cvs.addEventListener('mousedown', e => { if (G.over) return; if (e.button === 0) request('LMB'); if (e.button === 2) request('RMB'); });
+cvs.addEventListener('mousedown', e => {
+  if (G.over || e.button !== 0) return;
+  const s = slotAt(e.clientX, e.clientY);
+  if (s) { request(s.id); return; }
+  mouse.down = true; request('basic');
+});
+addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
 cvs.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-function request(btn) { buffer = { btn, w: !!keys.KeyW, s: !!keys.KeyS, sp: !!keys.Space, t: G.now }; }
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
+function request(id) { buffer = { id, t: G.now }; }
 
 // ---------- skills ----------
 // times in seconds. hits: t, r (reach), arc (deg), off (forward offset), dmg, cc, kb, hs (hitstop), sh (shake)
-const LIGHT_INTO = ['light', 'heavy', 'backflip', 'launcher', 'charge', 'slam', 'whirl', 'leap', 'dash', 'finisher'];
 const SK = {
-  light1: { name: 'Rune Slash I', grp: 'light', dur: .36, cancel: .2, into: LIGHT_INTO, col: '#ffffff', swing: [-2.1, .9],
-    hits: [{ t: .11, r: 1.7, arc: 120, off: .3, dmg: 12, kb: 1.6 }], move: [[0, .12, 4, 'fwd']] },
-  light2: { name: 'Rune Slash II', grp: 'light', dur: .36, cancel: .2, into: LIGHT_INTO, col: '#ffffff', swing: [.9, -1.9],
-    hits: [{ t: .11, r: 1.7, arc: 120, off: .3, dmg: 14, kb: 1.6 }], move: [[0, .12, 4, 'fwd']] },
-  light3: { name: 'Rune Slash III', grp: 'light', dur: .5, cancel: .3, into: LIGHT_INTO.filter(s => s !== 'light'), col: '#bff4ff', swing: [-2.7, 1.3],
-    hits: [{ t: .2, r: 2.0, arc: 150, off: .3, dmg: 22, cc: 'knockdown', kb: 4, hs: .08, sh: 6 }], move: [[.05, .2, 6, 'fwd']] },
-  heavy: { name: 'Mjolnir Cleave', grp: 'heavy', dur: .68, cancel: .45, sa: [0, .55], into: ['launcher', 'slam', 'whirl', 'leap', 'dash', 'backflip', 'finisher'], col: '#ffae3b', swing: [-3.0, 1.5],
-    hits: [{ t: .36, r: 2.3, arc: 170, off: .4, dmg: 40, cc: 'stun', kb: 3, hs: .11, sh: 9 }], move: [[.25, .36, 5, 'fwd']] },
-  backflip: { name: 'Raven Backflip', grp: 'backflip', dur: .58, cancel: .32, cd: 3, ifr: [0, .34], into: ['charge', 'leap', 'dash', 'light', 'launcher', 'finisher'], col: '#c79bff', swing: [-2.2, 1.1],
-    hits: [{ t: .08, r: 2.1, arc: 200, off: 0, dmg: 30, cc: 'knockdown', kb: 3, hs: .07, sh: 5 }], move: [[.06, .34, 9, 'back']], hop: .34 },
-  charge: { name: 'Berserker Charge', grp: 'charge', dur: .6, cancel: .4, cd: 5, sa: [0, .5], into: ['launcher', 'slam', 'heavy', 'dash', 'light', 'finisher'], col: '#ff5a4a', swing: [0, 0],
-    hits: [{ t: .06, sweep: .34, r: 1.4, arc: 360, off: .4, dmg: 28, cc: 'knockdown', kb: 7, hs: .06, sh: 7 }], move: [[.04, .38, 14, 'fwd']] },
-  launcher: { name: 'Valkyrie Rise', grp: 'launcher', dur: .5, cancel: .26, cd: 2.5, into: ['light', 'slam', 'whirl', 'leap', 'dash', 'heavy', 'finisher'], col: '#5ce1ff', swing: [1.4, -2.3],
-    hits: [{ t: .16, r: 1.9, arc: 150, off: .3, dmg: 26, cc: 'float', kb: 1, hs: .08, sh: 5 }], move: [[0, .14, 3, 'fwd']] },
-  slam: { name: 'Earthsplitter', grp: 'slam', dur: .7, cancel: .5, cd: 4, sa: [0, .5], into: ['whirl', 'leap', 'launcher', 'dash', 'backflip', 'finisher'], col: '#ffd166', swing: [-2.9, 1.6],
-    hits: [{ t: .4, r: 2.5, arc: 130, off: .9, dmg: 45, cc: 'bound', kb: 1.5, hs: .13, sh: 12, quake: 1 }], move: [[.2, .35, 3, 'fwd']], hop: .38 },
-  whirl: { name: 'Fenrir Whirlwind', grp: 'whirl', dur: 1.0, cancel: .8, cd: 6, sa: [0, 1.0], into: ['slam', 'launcher', 'leap', 'dash', 'heavy', 'finisher'], col: '#e8fbff', spin: 1,
-    hits: [.12, .3, .48, .66].map((t, i) => ({ t, r: 2.3, arc: 360, off: 0, dmg: 12, kb: 1.2, hs: .03, sh: 3 })).concat([{ t: .84, r: 2.5, arc: 360, off: 0, dmg: 20, cc: 'stun', kb: 3, hs: .07, sh: 6 }]), move: [[0, 1, 3.2, 'free']] },
-  leap: { name: 'Thunder Leap', grp: 'leap', dur: .78, cancel: .58, cd: 7, ifr: [.05, .48], into: ['whirl', 'heavy', 'light', 'launcher', 'dash', 'finisher'], col: '#fff36b', swing: [-2.6, 1.4], leap: .46,
-    hits: [{ t: .48, r: 2.7, arc: 360, off: 0, dmg: 50, cc: 'stun', kb: 4, hs: .12, sh: 13, bolt: 1, quake: 1 }] },
-  dash: { name: 'Valhalla Step', grp: 'dash', dur: .3, cancel: .14, st: 25, ifr: [0, .24], into: ['light', 'heavy', 'charge', 'launcher', 'leap', 'whirl', 'slam', 'backflip', 'finisher'], col: '#8be9ff', swing: [.6, .6],
-    hits: [], move: [[0, .24, 13, 'dash']], ghost: 1 },
-  finisher: { name: "Valhalla's Wrath", grp: 'finisher', dur: 1.45, cancel: 1.3, ifr: [0, 1.45], into: ['dash'], col: '#ffd700', spin: 1,
-    hits: [.2, .38, .56, .74].map(t => ({ t, r: 3.6, arc: 360, off: 0, dmg: 35, kb: .5, hs: .04, sh: 6, bolt: 1 })).concat([{ t: 1.15, r: 4.8, arc: 360, off: 0, dmg: 110, cc: 'bound', kb: 6, hs: .25, sh: 22, bolt: 1, quake: 1 }]) },
+  basic1: { name: 'Rune Slash', grp: 'basic', dur: .36, chain: .28, col: '#ffffff', swing: [-2.1, .9],
+    hits: [{ t: .11, r: 1.7, arc: 120, off: .3, dmg: 14, kb: 1.6, rune: 1 }], move: [[0, .12, 4, 'fwd']] },
+  basic2: { name: 'Rune Slash', grp: 'basic', dur: .36, chain: .28, col: '#ffffff', swing: [.9, -1.9],
+    hits: [{ t: .11, r: 1.7, arc: 120, off: .3, dmg: 16, kb: 1.6, rune: 1 }], move: [[0, .12, 4, 'fwd']] },
+  basic3: { name: 'Rune Slash', grp: 'basic', dur: .5, chain: .42, col: '#bff4ff', swing: [-2.7, 1.3],
+    hits: [{ t: .2, r: 2.0, arc: 150, off: .3, dmg: 26, cc: 'knockdown', kb: 4, hs: .08, sh: 6, rune: 1 }], move: [[.05, .2, 6, 'fwd']] },
+  dodge: { name: 'Valhalla Step', grp: 'dodge', dur: .32, st: 25, ifr: [0, .26], col: '#8be9ff', swing: [.6, .6],
+    hits: [], move: [[0, .26, 13, 'dash']], ghost: 1 },
+  charge: { name: 'Berserker Charge', grp: 'skill', dur: .6, cd: 6, sa: [0, .5], col: '#ff5a4a', swing: [0, 0],
+    hits: [{ t: .06, sweep: .34, r: 1.4, arc: 360, off: .4, dmg: 32, cc: 'knockdown', kb: 7, hs: .06, sh: 7 }], move: [[.04, .38, 15, 'fwd']] },
+  whirl: { name: 'Fenrir Whirlwind', grp: 'skill', dur: 1.0, cd: 9, sa: [0, 1.0], col: '#e8fbff', spin: 1,
+    hits: [.12, .3, .48, .66].map(t => ({ t, r: 2.4, arc: 360, off: 0, dmg: 14, kb: 1.2, hs: .03, sh: 3 })).concat([{ t: .84, r: 2.6, arc: 360, off: 0, dmg: 24, cc: 'stun', kb: 3, hs: .07, sh: 6 }]), move: [[0, 1, 3.4, 'free']] },
+  launcher: { name: 'Valkyrie Rise', grp: 'skill', dur: .5, cd: 7, col: '#5ce1ff', swing: [1.4, -2.3],
+    hits: [{ t: .16, r: 2.2, arc: 200, off: .3, dmg: 30, cc: 'float', kb: 1, hs: .08, sh: 5 }], move: [[0, .14, 3, 'fwd']] },
+  aegis: { name: 'Aegis of Odin', grp: 'skill', dur: .45, cd: 20, sa: [0, .45], col: '#ffcc33', hop: .3,
+    hits: [{ t: .22, r: 2.6, arc: 360, off: 0, dmg: 16, cc: 'stun', kb: 6, hs: .06, sh: 8, quake: 1 }] },
+  sig: { name: 'Thunderfall', grp: 'sig', cdKey: 'sig', dur: .78, cd: 9, ifr: [.05, .48], col: '#fff36b', swing: [-2.6, 1.4], leap: .46,
+    hits: [{ t: .48, r: 2.7, arc: 360, off: 0, dmg: 55, cc: 'stun', kb: 4, hs: .12, sh: 13, bolt: 1, quake: 1 }] },
+  sigE: { name: 'Thunderfall (Empowered)', grp: 'sig', cdKey: 'sig', dur: 1.0, cd: 9, ifr: [.05, .55], col: '#c79bff', swing: [-2.6, 1.4], leap: .46,
+    hits: [{ t: .48, r: 3.6, arc: 360, off: 0, dmg: 95, cc: 'bound', kb: 5, hs: .16, sh: 18, bolt: 1, quake: 1 },
+      { t: .66, r: 3.2, arc: 360, off: 0, dmg: 28, kb: 2, hs: .04, sh: 7, bolt: 1, quake: 1 },
+      { t: .84, r: 3.2, arc: 360, off: 0, dmg: 28, kb: 2, hs: .04, sh: 7, bolt: 1, quake: 1 }] },
+  ult: { name: "Valhalla's Wrath", grp: 'ult', dur: 1.45, ifr: [0, 1.45], col: '#ffd700', spin: 1,
+    hits: [.2, .38, .56, .74].map(t => ({ t, r: 3.8, arc: 360, off: 0, dmg: 40, kb: .5, hs: .04, sh: 6, bolt: 1 })).concat([{ t: 1.15, r: 5, arc: 360, off: 0, dmg: 140, cc: 'bound', kb: 6, hs: .25, sh: 22, bolt: 1, quake: 1 }]) },
 };
 for (const k in SK) SK[k].id = k;
-const MOVELIST = [
-  ['LMB', 'Rune Slash x3', 'light1', '3rd hit: KNOCKDOWN'],
-  ['RMB', 'Mjolnir Cleave', 'heavy', 'STUN · super armor'],
-  ['S + RMB', 'Raven Backflip', 'backflip', 'KNOCKDOWN · i-frames'],
-  ['Space + LMB', 'Valkyrie Rise', 'launcher', 'FLOAT (juggle)'],
-  ['F', 'Earthsplitter', 'slam', 'BOUND · super armor'],
-  ['W + F', 'Berserker Charge', 'charge', 'KNOCKDOWN · super armor'],
-  ['Q', 'Fenrir Whirlwind', 'whirl', 'multi-hit · STUN · SA'],
-  ['E', 'Thunder Leap', 'leap', 'to cursor · STUN · i-frames'],
-  ['Shift', 'Valhalla Step', 'dash', 'dash · i-frames · cancels'],
-  ['R', "Valhalla's Wrath", 'finisher', 'needs full STYLE meter'],
+// action bar: 6 MMO slots
+const BAR = [
+  { id: 's1', key: '1', sk: 'charge', icon: 'charge', desc: ['Gap closer. Rush forward through enemies,', 'knocking them down. Super armor.'] },
+  { id: 's2', key: '2', sk: 'whirl', icon: 'whirl', desc: ['AoE. Spin for 5 hits around you (steer', 'with WASD), final hit stuns. Super armor.'] },
+  { id: 's3', key: '3', sk: 'launcher', icon: 'launcher', desc: ['Launch enemies in front into the air', '(FLOAT). Juggle them with basic attacks.'] },
+  { id: 's4', key: '4', sk: 'aegis', icon: 'aegis', desc: ['Defensive. Heal 15% HP, stun shockwave,', 'then 6s of super armor and -50% damage.'] },
+  { id: 'sig', key: 'F', sk: 'sig', icon: 'sig', sig: 1, desc: ['SIGNATURE. Leap to the cursor and call', 'lightning (STUN). Basic hits build Runes:', 'at 5 Runes it is EMPOWERED: bigger,', 'BOUND slam + 2 aftershocks. I-frames.'] },
+  { id: 'ult', key: 'R', sk: 'ult', icon: 'ult', ultS: 1, desc: ['ULTIMATE. Charges from damage dealt', '(and taken). 5 lightning strikes, then a', 'huge BOUND blast. Invulnerable.'] },
 ];
 
 // ---------- game state ----------
-const G = { now: 0, showMoves: true, over: false };
-let P, enemies, parts, teles, decor, banner, waveIdx, waveTimer, hitstop, shake, timeScale, combo, comboT, maxCombo, style, recent, boss, cam, stats;
+const G = { now: 0, over: false };
+let P, enemies, parts, teles, decor, banner, waveIdx, waveTimer, hitstop, shake, timeScale, combo, comboT, maxCombo, ult, boss, cam, stats;
 
 function restart() {
-  P = { x: N / 2, y: N / 2 + 2, z: 0, hp: 220, maxHp: 220, st: 100, face: -Math.PI * .75, skill: null, flinch: 0, cds: {}, lastSkill: '', lastEnd: -9, moving: false, mdx: 0, mdy: -1, hurtFlash: 0, dead: false };
+  P = { x: N / 2, y: N / 2 + 2, z: 0, hp: 220, maxHp: 220, st: 100, face: -Math.PI * .75, skill: null, flinch: 0, cds: {}, lastSkill: '', lastEnd: -9, moving: false, mdx: 0, mdy: -1, hurtFlash: 0, dead: false, runes: 0, aegis: 0 };
   enemies = []; parts = []; teles = []; banner = null; waveIdx = -1; waveTimer = 1.2;
-  hitstop = 0; shake = 0; timeScale = 1; combo = 0; comboT = 0; maxCombo = 0; style = 0; recent = []; boss = null;
-  stats = { dmg: 0, cancels: 0, t0: G.now };
+  hitstop = 0; shake = 0; timeScale = 1; combo = 0; comboT = 0; maxCombo = 0; ult = 0; boss = null;
+  stats = { dmg: 0, ults: 0, t0: G.now };
   cam = { x: iso(P.x, P.y)[0], y: iso(P.x, P.y)[1] };
   G.over = false; G.result = null; document.getElementById('over').style.display = 'none';
-  buffer = null;
+  buffer = null; mouse.down = false;
 }
 document.getElementById('restart').onclick = restart;
 
@@ -231,7 +229,7 @@ function applyCC(e, type, h) {
 function damageEnemy(e, h, dir, col) {
   if (e.dead || e.ai === 'spawn') return false;
   const downed = e.z > .05 || e.cc === 'knockdown' || e.cc === 'bound';
-  let dmg = h.dmg * rnd(.9, 1.1) * (1 + Math.min(combo, 60) * .006) * (1 + style / 250);
+  let dmg = h.dmg * rnd(.9, 1.1) * (1 + Math.min(combo, 60) * .006);
   if (downed && e.type !== 'boss') dmg *= 1.25;
   const crit = Math.random() < .16; if (crit) dmg *= 1.6;
   dmg = Math.round(dmg);
@@ -244,7 +242,8 @@ function damageEnemy(e, h, dir, col) {
   else if (e.type !== 'boss' && e.ai !== 'cc' && e.z <= .05) { e.ai = 'flinch'; e.aiT = .25; }
   sparks(e.x, e.y, e.z + .6, col, crit ? 14 : 8, 7);
   combo++; comboT = 2.2; maxCombo = Math.max(maxCombo, combo);
-  style = Math.min(100, style + .7);
+  ult = Math.min(100, ult + dmg / 11);
+  if (h.rune) P.runes = Math.min(5, P.runes + 1);
   if (e.hp <= 0) killEnemy(e);
   return true;
 }
@@ -312,79 +311,76 @@ function updateTeles(dt) {
 function hurtPlayer(dmg, fx, fy, aoe) {
   if (P.dead || G.over) return;
   const sk = P.skill;
-  if (sk && sk.def.ifr && sk.t >= sk.def.ifr[0] && sk.t <= sk.def.ifr[1]) { addText(P.x, P.y, 'EVADE', '#8be9ff', 18); style = Math.min(100, style + 3); return; }
-  const sa = sk && sk.def.sa && sk.t >= sk.def.sa[0] && sk.t <= sk.def.sa[1];
-  if (sa) dmg *= .6;
+  if (sk && sk.def.ifr && sk.t >= sk.def.ifr[0] && sk.t <= sk.def.ifr[1]) { addText(P.x, P.y, 'EVADE', '#8be9ff', 18); return; }
+  const sa = (sk && sk.def.sa && sk.t >= sk.def.sa[0] && sk.t <= sk.def.sa[1]) || P.aegis > 0;
+  if (sa) dmg *= P.aegis > 0 ? .5 : .6;
   dmg = Math.round(dmg * rnd(.9, 1.1));
-  P.hp -= dmg; P.hurtFlash = .2;
+  P.hp -= dmg; P.hurtFlash = .2; ult = Math.min(100, ult + dmg / 4);
   addNum(P.x, P.y, .3, '-' + dmg, '#ff4a5a', 24);
   shake = Math.max(shake, 7);
-  if (sa) addText(P.x, P.y, 'SUPER ARMOR', '#ffcc33', 15);
+  if (sa) addText(P.x, P.y, P.aegis > 0 ? 'AEGIS' : 'SUPER ARMOR', '#ffcc33', 15);
   else {
     P.skill = null; P.flinch = aoe ? .45 : .3;
     const a = Math.atan2(P.y - fy, P.x - fx); P.kbx = Math.cos(a) * 6; P.kby = Math.sin(a) * 6;
-    combo = 0; style = Math.max(0, style - 10);
+    combo = 0;
   }
   if (P.hp <= 0) { P.hp = 0; P.dead = true; P.skill = null; setTimeout(() => endGame(false), 1200); }
 }
+function mouseWorld() { return s2w(mouse.x - G.ox, mouse.y - G.oy + 16); }
 function aimAngle() {
-  if (G.now - mouse.moved < 3) { const [wx, wy] = s2w(mouse.x - G.ox, mouse.y - G.oy + 16); return Math.atan2(wy - P.y, wx - P.x); }
+  if (G.now - mouse.moved < 3) { const [wx, wy] = mouseWorld(); return Math.atan2(wy - P.y, wx - P.x); }
   return Math.atan2(P.mdy, P.mdx);
 }
-function resolve(b) {
-  if (b.btn === 'LMB') {
-    if (b.sp) return 'launcher';
+function skillFor(id) {
+  if (id === 'basic') {
     const cur = P.skill ? P.skill.def.id : (G.now - P.lastEnd < .3 ? P.lastSkill : '');
-    return cur === 'light1' ? 'light2' : cur === 'light2' ? 'light3' : 'light1';
+    return cur === 'basic1' ? 'basic2' : cur === 'basic2' ? 'basic3' : 'basic1';
   }
-  if (b.btn === 'RMB') return b.s ? 'backflip' : 'heavy';
-  if (b.btn === 'F') return b.w ? 'charge' : 'slam';
-  return { Q: 'whirl', E: 'leap', DASH: 'dash', R: 'finisher' }[b.btn];
+  if (id === 'sig') return P.runes >= 5 ? 'sigE' : 'sig';
+  return { s1: 'charge', s2: 'whirl', s3: 'launcher', s4: 'aegis', dodge: 'dodge', ult: 'ult' }[id];
 }
-function cdLeft(id) { return Math.max(0, (P.cds[id] || 0) - G.now); }
+function cdKey(def) { return def.cdKey || def.id; }
+function cdLeft(def) { return Math.max(0, (P.cds[cdKey(def)] || 0) - G.now); }
+function unavailable(def) {
+  if (def.cd && cdLeft(def) > 0) return 'COOLDOWN';
+  if (def.st && P.st < def.st) return 'NO STAMINA';
+  if (def.grp === 'ult' && ult < 100) return 'ULTIMATE NOT READY';
+  return '';
+}
 function tryBuffer() {
+  if (!buffer && mouse.down && !slotAt(mouse.x, mouse.y)) buffer = { id: 'basic', t: G.now, held: 1 };
   if (!buffer) return;
-  if (G.now - buffer.t > .35 || P.dead) { buffer = null; return; }
+  if (G.now - buffer.t > .4 || P.dead) { buffer = null; return; }
   if (P.flinch > 0) return;
-  const id = resolve(buffer), def = SK[id];
+  const def = SK[skillFor(buffer.id)];
   if (!def) { buffer = null; return; }
-  if (id === 'finisher' && style < 100) { addText(P.x, P.y, 'STYLE NOT FULL', '#c8c8e0', 14); buffer = null; return; }
-  if (cdLeft(id) > 0) { if (!P.skill) { addText(P.x, P.y, 'COOLDOWN', '#c8c8e0', 14); buffer = null; } return; }
-  if (def.st && P.st < def.st) { if (!P.skill) { addText(P.x, P.y, 'NO STAMINA', '#c8c8e0', 14); buffer = null; } return; }
-  let cancel = false;
   if (P.skill) {
-    const cur = P.skill;
-    if (cur.t < cur.def.cancel) return; // wait in buffer for cancel window
-    const ok = cur.def.into.includes(id) || (def.grp === 'light' && cur.def.into.includes('light'));
-    if (!ok) return;
-    cancel = true;
+    const cur = P.skill.def;
+    const can = (def.grp === 'dodge' && cur.grp !== 'ult' && cur.grp !== 'dodge') ||
+      (cur.grp === 'basic' && def.grp !== 'basic' && def.grp !== 'dodge') ||
+      (cur.grp === 'basic' && def.grp === 'basic' && P.skill.t >= cur.chain);
+    if (!can) return; // stays buffered until the current action ends
   }
-  buffer = null; startSkill(id, cancel);
+  const why = unavailable(def);
+  if (why) { if (!buffer.held) addText(P.x, P.y, why, '#c8c8e0', 14); buffer = null; return; }
+  buffer = null; startSkill(def.id);
 }
-function startSkill(id, cancel) {
+function startSkill(id) {
   const def = SK[id];
   P.face = aimAngle();
-  if (id === 'dash' && P.moving) P.face = Math.atan2(P.mdy, P.mdx);
+  if (id === 'dodge' && P.moving) P.face = Math.atan2(P.mdy, P.mdx);
   P.skill = { def, t: 0, done: new Set(), sx: P.x, sy: P.y };
   if (def.leap) {
-    const [wx, wy] = G.now - mouse.moved < 3 ? s2w(mouse.x - G.ox, mouse.y - G.oy + 16) : [P.x + Math.cos(P.face) * 5, P.y + Math.sin(P.face) * 5];
-    let dx = wx - P.x, dy = wy - P.y; const d = Math.hypot(dx, dy), m = Math.min(d, 6.5);
+    const [wx, wy] = G.now - mouse.moved < 3 ? mouseWorld() : [P.x + Math.cos(P.face) * 5, P.y + Math.sin(P.face) * 5];
+    let dx = wx - P.x, dy = wy - P.y; const d = Math.hypot(dx, dy), m = Math.min(d, 7);
     if (d > .01) { dx = dx / d * m; dy = dy / d * m; } else { dx = dy = 0; }
     P.skill.tx = clamp(P.x + dx, MIN, MAX); P.skill.ty = clamp(P.y + dy, MIN, MAX);
   }
-  if (def.cd) P.cds[id] = G.now + def.cd;
+  if (def.cd) P.cds[cdKey(def)] = G.now + def.cd;
   if (def.st) P.st -= def.st;
-  if (id === 'finisher') { style = 0; shake = 10; bannerSet("VALHALLA'S WRATH", '', '#ffd700'); banner.life = 1.3; }
-  // style: reward variety, punish repeats
-  if (id !== 'finisher') {
-    const g = def.grp;
-    if (g === 'dash') style = Math.min(100, style + (cancel ? 2 : 0));
-    else if (recent[recent.length - 1] === g) { if (g !== 'light' || id === 'light1') style = Math.max(0, style - 6); }
-    else if (!recent.includes(g)) style = Math.min(100, style + 9 + (cancel ? 5 : 0));
-    else style = Math.min(100, style + 3 + (cancel ? 3 : 0));
-    if (g !== 'dash') { if (recent[recent.length - 1] !== g) recent.push(g); if (recent.length > 4) recent.shift(); }
-  }
-  if (cancel && def.grp !== 'light') { stats.cancels++; addText(P.x, P.y, 'CANCEL!', '#ff8fc8', 15); }
+  if (id === 'ult') { ult = 0; stats.ults++; shake = 10; bannerSet("VALHALLA'S WRATH", '', '#ffd700'); banner.life = 1.3; }
+  if (id === 'sigE') { P.runes = 0; addText(P.x, P.y, 'EMPOWERED!', '#c79bff', 18); }
+  if (id === 'aegis') { P.aegis = 6; const heal = Math.round(P.maxHp * .15); P.hp = Math.min(P.maxHp, P.hp + heal); addNum(P.x, P.y, .3, '+' + heal, '#79d951', 24); ring(P.x, P.y, 1.6, '#ffcc33', .5, 6); }
   if (def.sa) ring(P.x, P.y, 1.1, '#ffcc33', .3, 4);
 }
 function updatePlayer(dt) {
@@ -395,6 +391,7 @@ function updatePlayer(dt) {
   P.moving = ml > 0 && !P.dead; if (P.moving) { P.mdx = mx / ml; P.mdy = my / ml; }
   P.st = Math.min(100, P.st + 28 * dt);
   P.hurtFlash = Math.max(0, P.hurtFlash - dt);
+  if (P.aegis > 0) { P.aegis = Math.max(0, P.aegis - dt); if (Math.random() < .25) sparks(P.x + rnd(-.4, .4), P.y + rnd(-.4, .4), rnd(.2, 1.4), '#ffcc33', 1, 1.5); }
   if (P.kbx) { P.x += P.kbx * dt; P.y += P.kby * dt; P.kbx *= Math.exp(-9 * dt); P.kby *= Math.exp(-9 * dt); if (Math.abs(P.kbx) < .05) P.kbx = P.kby = 0; }
   if (P.dead) { P.x = clamp(P.x, MIN, MAX); P.y = clamp(P.y, MIN, MAX); return; }
   if (P.flinch > 0) { P.flinch -= dt; }
@@ -424,7 +421,7 @@ function updatePlayer(dt) {
       if (firstFrame) {
         parts.push({ k: 'slash', x: P.x, y: P.y, a: P.face, arc: h.arc, r: h.r, col: def.col, t: 0, life: h.arc >= 360 ? .22 : .16, z: def.leap ? .2 : .55, flip: hi % 2 });
         if (h.quake) { ring(cx, cy, h.r, def.col, .45, 8); debris(cx, cy, 10, ['#9a6436', '#6d6f8c', '#79d951']); shake = Math.max(shake, h.sh || 6); }
-        if (h.bolt) { bolt(cx + rnd(-1, 1), cy + rnd(-1, 1)); if (def.id !== 'finisher') bolt(cx, cy); }
+        if (h.bolt) { bolt(cx + rnd(-1, 1), cy + rnd(-1, 1)); if (def.grp !== 'ult') bolt(cx, cy); }
       }
       let any = false;
       for (const e of enemies) {
@@ -530,7 +527,7 @@ function endGame(win) {
   document.getElementById('ovt').textContent = win ? 'VICTORY!' : 'YOU FELL IN BATTLE';
   document.getElementById('ovt').style.color = win ? '#ffcc33' : '#ff6b6b';
   const secs = Math.round(G.now - stats.t0);
-  document.getElementById('ovs').innerHTML = `<p>${win ? 'Hrimgar is shattered. Valhalla cheers.' : 'The Valkyries will carry you back…'}</p><p>Time ${secs}s · Max combo <b>${maxCombo}</b> · Damage ${stats.dmg} · Skill cancels ${stats.cancels}</p>`;
+  document.getElementById('ovs').innerHTML = `<p>${win ? 'Hrimgar is shattered. Valhalla cheers.' : 'The Valkyries will carry you back…'}</p><p>Time ${secs}s · Max combo <b>${maxCombo}</b> · Damage ${stats.dmg} · Ultimates ${stats.ults}</p>`;
 }
 
 // ---------- drawing: chibis ----------
@@ -605,7 +602,7 @@ function heroOpts(face, extra = {}) {
   }
   const saOn = sk && sk.def.sa && sk.t >= sk.def.sa[0] && sk.t <= sk.def.sa[1];
   return Object.assign({ s: 1.3, flip: sk && sk.def.spin ? Math.sin(sk.t * 26) > 0 : flip, back: sk && sk.def.spin ? false : back, skin: '#ffd9b0', hair: '#ff7a2f', body: '#e8453c', belt: '#6b3f1f', cape: '#3a7bd5', helm: '#cfd8e6', helmBand: '#d9a441', horns: '#fff4d6', weapon: 'sword', wa, boots: '#5a3a24',
-    outline: saOn ? '#ffb300' : OUT, lw: saOn ? 4 : 3, aura: saOn ? '#ffcc33' : null, flash: P.hurtFlash > .1 ? 1 : 0, bob: P.moving && !sk ? Math.sin(G.now * 16) * 1.5 : 0, step: P.moving && !sk ? Math.sin(G.now * 16) * 2 : 0 }, extra);
+    outline: saOn || P.aegis > 0 ? '#ffb300' : OUT, lw: saOn || P.aegis > 0 ? 4 : 3, aura: saOn ? '#ffcc33' : P.aegis > 0 ? '#ffe9a0' : null, flash: P.hurtFlash > .1 ? 1 : 0, bob: P.moving && !sk ? Math.sin(G.now * 16) * 1.5 : 0, step: P.moving && !sk ? Math.sin(G.now * 16) * 2 : 0 }, extra);
 }
 function drawPlayer(ox, oy) {
   const [sx, sy] = iso(P.x, P.y); const [, zy] = iso(P.x, P.y, P.z);
@@ -613,6 +610,7 @@ function drawPlayer(ox, oy) {
   const sk = P.skill, ifr = sk && sk.def.ifr && sk.t >= sk.def.ifr[0] && sk.t <= sk.def.ifr[1];
   const o = heroOpts(P.face, { alpha: ifr ? .6 : 1, lying: P.dead ? 1 : 0 });
   if (P.flinch > 0) o.wa = .8;
+  if (P.aegis > 0) { ctx.save(); ctx.translate(sx + ox, sy + oy); ctx.scale(1, .5); ctx.strokeStyle = 'rgba(255,204,51,.85)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.now * 60; ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.stroke(); ctx.restore(); }
   chibi(sx + ox, zy + oy, o);
   // aim indicator
   if (!P.dead) { ctx.save(); ctx.translate(sx + ox, sy + oy); const sa = sAng(P.face); ctx.scale(1, .5); ctx.rotate(Math.atan2(Math.sin(sa) * 2, Math.cos(sa))); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(30, -8); ctx.lineTo(44, 0); ctx.lineTo(30, 8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
@@ -733,44 +731,123 @@ function updateParts(dt) {
 // ---------- HUD ----------
 function txt(s, x, y, size, col, align = 'left', lw = 5) { ctx.font = `900 ${size}px Trebuchet MS`; ctx.textAlign = align; ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = OUT; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); }
 function bar(x, y, w, h, k, col, bg = '#3a2a50') { ctx.fillStyle = OUT; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 6); ctx.fill(); ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(k, 0, 1), h); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x, y, w * clamp(k, 0, 1), h * .35); }
-const RANKS = [[0, 'D', '#9aa3b8'], [18, 'C', '#7fd4ff'], [36, 'B', '#79d951'], [54, 'A', '#ffcc33'], [72, 'S', '#ff8a3c'], [88, 'SS', '#ff4a8a'], [100, 'SSS', '#ffd700']];
-function rank() { let r = RANKS[0]; for (const q of RANKS) if (style >= q[0]) r = q; return r; }
+// hotbar layout + hit test
+function barLayout() {
+  const S = Math.round(clamp(W / 18, 50, 64)), g = 10, extra = 14;
+  const total = 6 * S + 5 * g + 2 * extra;
+  let x = W / 2 - total / 2; const y = H - S - 24;
+  return BAR.map((b, i) => { if (i === 4 || i === 5) x += extra; const r = { b, x, y, s: S }; x += S + g; return r; });
+}
+function slotAt(mx, my) { if (!W) return null; for (const r of barLayout()) if (mx >= r.x && mx <= r.x + r.s && my >= r.y && my <= r.y + r.s) return r.b; return null; }
+const ICONBG = { charge: ['#ff8a6b', '#a3202a'], whirl: ['#c8f4ff', '#3a7bd5'], launcher: ['#8ff0ff', '#1f7f9f'], aegis: ['#ffe58a', '#b07a10'], sig: ['#e2c4ff', '#5a2aa8'], ult: ['#fff0a0', '#d0501a'], basic: ['#ffffff', '#6a7a9a'], dodge: ['#c8f7ff', '#2a8aa8'] };
+function drawIcon(kind, cx, cy, s) {
+  const [c1, c2] = ICONBG[kind];
+  const gr = ctx.createRadialGradient(cx - s * .15, cy - s * .2, s * .05, cx, cy, s * .7); gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+  ctx.fillStyle = gr; ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s / 48, s / 48);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = OUT; ctx.lineWidth = 3;
+  const poly = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+  if (kind === 'charge') {
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; for (const y of [-10, 0, 10]) { ctx.beginPath(); ctx.moveTo(-18, y); ctx.lineTo(-6 - Math.abs(y) * .4, y); ctx.stroke(); }
+    ctx.strokeStyle = OUT; ctx.lineWidth = 3; poly([[-4, -8], [8, -8], [8, -16], [20, 0], [8, 16], [8, 8], [-4, 8]], '#ffe14a');
+  } else if (kind === 'whirl') {
+    for (let k = 0; k < 3; k++) { ctx.save(); ctx.rotate(k * TAU / 3); ctx.strokeStyle = OUT; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 1.6); ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.stroke(); poly([[13, -2], [19, 6], [9, 6]], '#e9f6ff'); ctx.restore(); }
+    ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.fill(); ctx.stroke();
+  } else if (kind === 'launcher') {
+    poly([[-16, 2], [-8, -6], [-12, 10]], '#ffffff'); poly([[16, 2], [8, -6], [12, 10]], '#ffffff');
+    poly([[0, -20], [12, -4], [5, -4], [5, 16], [-5, 16], [-5, -4], [-12, -4]], '#5ce1ff');
+  } else if (kind === 'aegis') {
+    ctx.fillStyle = '#c87a2a'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#cfd8e6'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#2a8aff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.moveTo(-5, -4); ctx.lineTo(0, 1); ctx.lineTo(5, -4); ctx.stroke();
+    ctx.strokeStyle = OUT; ctx.fillStyle = '#ffe14a'; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; ctx.beginPath(); ctx.arc(Math.cos(a) * 14, Math.sin(a) * 14, 1.8, 0, TAU); ctx.fill(); }
+  } else if (kind === 'sig') {
+    ctx.save(); ctx.rotate(-.5); ctx.fillStyle = '#7a4c28'; ctx.beginPath(); ctx.roundRect(-3, -2, 6, 22, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#cfd8e6'; ctx.beginPath(); ctx.roundRect(-14, -16, 28, 15, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d9a441'; ctx.fillRect(-14, -10, 28, 3); ctx.strokeRect(-14, -10, 28, 3); ctx.restore();
+    poly([[10, -20], [3, -6], [9, -6], [2, 8], [17, -10], [11, -10], [16, -20]], '#fff36b');
+  } else if (kind === 'ult') {
+    ctx.fillStyle = '#ffe14a'; ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = i % 2 ? 9 : 21; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e9f6ff'; ctx.beginPath(); ctx.moveTo(-3, 12); ctx.lineTo(-3, -14); ctx.lineTo(0, -19); ctx.lineTo(3, -14); ctx.lineTo(3, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d9a441'; ctx.beginPath(); ctx.roundRect(-9, 8, 18, 4, 2); ctx.fill(); ctx.stroke();
+  } else if (kind === 'basic') {
+    ctx.save(); ctx.rotate(-.8); poly([[-4, -18], [4, -18], [4, 8], [-4, 8]], '#e9f6ff'); ctx.fillStyle = '#d9a441'; ctx.beginPath(); ctx.roundRect(-10, 8, 20, 4, 2); ctx.fill(); ctx.stroke(); ctx.restore();
+  } else if (kind === 'dodge') {
+    for (const [dx, a] of [[-10, .35], [-3, .65], [5, 1]]) { ctx.globalAlpha = a; poly([[dx - 6, -12], [dx + 8, 0], [dx - 6, 12], [dx - 2, 0]], '#ffffff'); } ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+function drawSlot(x, y, s, kind, o) {
+  ctx.save();
+  ctx.fillStyle = OUT; ctx.beginPath(); ctx.roundRect(x - 4, y - 4, s + 8, s + 8, 10); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x, y, s, s, 7); ctx.clip();
+  drawIcon(kind, x + s / 2, y + s / 2, s);
+  if (o.charge != null && o.charge < 1) { ctx.fillStyle = 'rgba(15,8,30,.7)'; ctx.fillRect(x, y, s, s * (1 - o.charge)); ctx.fillStyle = '#ffd700'; ctx.fillRect(x, y + s * (1 - o.charge) - 2, s, 3); }
+  if (o.cdFrac > 0) {
+    ctx.fillStyle = 'rgba(15,8,30,.68)'; ctx.beginPath(); ctx.moveTo(x + s / 2, y + s / 2);
+    ctx.arc(x + s / 2, y + s / 2, s, -Math.PI / 2, -Math.PI / 2 + TAU * o.cdFrac); ctx.closePath(); ctx.fill();
+  }
+  if (o.dim) { ctx.fillStyle = 'rgba(40,30,60,.45)'; ctx.fillRect(x, y, s, s); }
+  ctx.restore();
+  const bc = o.active ? '#ffffff' : o.glow ? `hsl(45,100%,${55 + 20 * Math.sin(G.now * 8)}%)` : o.border || '#8a7aa8';
+  ctx.strokeStyle = bc; ctx.lineWidth = o.active || o.glow ? 4 : 2.5; ctx.beginPath(); ctx.roundRect(x, y, s, s, 7); ctx.stroke();
+  if (o.cdText) txt(o.cdText, x + s / 2, y + s / 2 + 7, Math.round(s * .36), '#ffffff', 'center', 4);
+  if (o.center) txt(o.center, x + s / 2, y + s / 2 + 6, Math.round(s * .26), '#ffe14a', 'center', 4);
+  if (o.key) { ctx.fillStyle = OUT; ctx.beginPath(); ctx.roundRect(x - 6, y - 8, Math.max(20, o.key.length * 8 + 10), 18, 5); ctx.fill(); txt(o.key, x - 6 + Math.max(20, o.key.length * 8 + 10) / 2, y + 6, 12, '#ffe14a', 'center', 2); }
+}
+function drawHotbar() {
+  const L = barLayout(), S = L[0].s;
+  // basic + dodge mini slots on the left
+  const ms = Math.round(S * .72), mx = L[0].x - 2 * ms - 34, my = L[0].y + S - ms;
+  const basicAct = P.skill && P.skill.def.grp === 'basic';
+  drawSlot(mx, my, ms, 'basic', { key: 'LMB', active: basicAct });
+  const dodgeDim = P.st < SK.dodge.st;
+  drawSlot(mx + ms + 14, my, ms, 'dodge', { key: 'SPACE', dim: dodgeDim, active: P.skill && P.skill.def.grp === 'dodge', charge: P.st / 100 < 1 ? P.st / 100 : null });
+  let hover = null;
+  for (const r of L) {
+    const b = r.b, def = SK[b.id === 'sig' ? skillFor('sig') : b.sk];
+    const cd = def.cd ? cdLeft(def) : 0, why = unavailable(def);
+    const active = P.skill && (P.skill.def.id === def.id || (b.sig && P.skill.def.grp === 'sig'));
+    const o = { key: b.key, active, dim: !!why && !b.ultS, cdFrac: def.cd ? cd / def.cd : 0, cdText: cd > 0 ? (cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1)) : '' };
+    if (b.sig) { o.border = '#c79bff'; if (P.runes >= 5 && !cd) o.glow = 1; }
+    if (b.ultS) { o.border = '#ff8a3c'; o.charge = ult / 100; if (ult >= 100) o.glow = 1; else o.center = Math.floor(ult) + '%'; }
+    drawSlot(r.x, r.y, r.s, b.icon, o);
+    if (b.sig) { // rune pips
+      for (let k = 0; k < 5; k++) { const px = r.x + r.s / 2 + (k - 2) * 11, py = r.y - 13, on = k < P.runes; ctx.fillStyle = on ? (P.runes >= 5 ? '#e2c4ff' : '#9a6bff') : '#3a2a50'; ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 4, py); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    }
+    if (mouse.x >= r.x && mouse.x <= r.x + r.s && mouse.y >= r.y && mouse.y <= r.y + r.s) hover = r;
+  }
+  // labels
+  txt('SIGNATURE', L[4].x + S / 2, L[4].y + S + 17, 10, '#e2c4ff', 'center', 3);
+  txt('ULTIMATE', L[5].x + S / 2, L[5].y + S + 17, 10, '#ffb36b', 'center', 3);
+  if (hover) drawTooltip(hover);
+}
+function drawTooltip(r) {
+  const b = r.b, def = SK[b.id === 'sig' ? skillFor('sig') : b.sk];
+  const lines = b.desc, w = 290, h = 58 + lines.length * 16;
+  const x = clamp(r.x + r.s / 2 - w / 2, 8, W - w - 8), y = r.y - h - 26;
+  ctx.fillStyle = 'rgba(27,16,48,.92)'; ctx.strokeStyle = b.sig ? '#c79bff' : b.ultS ? '#ff8a3c' : '#ffcc33'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+  txt(def.name, x + 12, y + 22, 15, '#ffcc33', 'left', 3);
+  const meta = b.ultS ? `[${b.key}]  ·  Needs 100% charge (${Math.floor(ult)}%)` : `[${b.key}]  ·  Cooldown ${def.cd}s` + (def.sa ? '  ·  Super armor' : def.ifr ? '  ·  I-frames' : '');
+  txt(meta, x + 12, y + 40, 11, '#a8e6ff', 'left', 3);
+  lines.forEach((l, i) => txt(l, x + 12, y + 60 + i * 16, 12, '#ffffff', 'left', 3));
+}
 function drawHUD() {
   // player
   txt('BRYNJA', 22, 34, 20, '#ffcc33');
   txt('Rune Valkyrie', 120, 34, 14, '#ffffff', 'left', 4);
   bar(22, 44, 260, 18, P.hp / P.maxHp, '#ff4a5a'); txt(Math.ceil(P.hp) + ' / ' + P.maxHp, 152, 59, 13, '#fff', 'center', 3);
   bar(22, 72, 200, 9, P.st / 100, '#79d951');
+  if (P.aegis > 0) { txt('AEGIS ' + P.aegis.toFixed(1) + 's', 232, 82, 12, '#ffcc33', 'left', 3); }
   // wave
   const wtxt = waveIdx < 0 ? 'Get ready…' : WAVES[waveIdx] === 'boss' ? 'BOSS' : `Wave ${waveIdx + 1} / 3`;
   txt(wtxt, W / 2, 34, 20, '#ffffff', 'center');
   if (boss && !boss.dead) { const bw = Math.min(560, W * .5); txt(boss.name + (boss.phase === 2 ? '  ·  ENRAGED' : ''), W / 2, 62, 16, boss.phase === 2 ? '#ff6b6b' : '#7fd4ff', 'center', 4); bar(W / 2 - bw / 2, 70, bw, 16, boss.hp / boss.maxHp, boss.phase === 2 ? '#ff4a8a' : '#7fd4ff'); if (G.now < boss.resistUntil) txt('stagger immune', W / 2, 104, 12, '#c8c8e0', 'center', 3); }
-  // combo + style (right)
+  // combo (right)
   const rx = W - 30;
-  if (combo > 1) { const pop = 1 + Math.max(0, comboT - 2.0) * 2; txt(combo + '', rx, 120, Math.round(56 * pop), '#ffffff', 'right', 7); txt('HIT COMBO', rx, 142, 16, '#ffcc33', 'right', 4); bar(rx - 120, 150, 120, 5, comboT / 2.2, '#ffcc33'); }
-  const [, rl, rc] = rank();
-  txt('STYLE', rx - 210, 40, 14, '#ffffff', 'left', 4);
-  bar(rx - 210, 48, 160, 14, style / 100, rc);
-  txt(rl, rx, 66, 40, rc, 'right', 6);
-  if (style >= 100) txt('R: VALHALLA\'S WRATH READY!', rx, 86, 13, '#ffd700', 'right', 4);
-  else txt('vary skills & cancel to build', rx - 50, 80, 11, '#e0e0f0', 'right', 3);
-  // move list
-  if (G.showMoves) {
-    const x0 = 12, lh = 19, h0 = MOVELIST.length * lh + 46, y0 = H - h0 - 14;
-    ctx.fillStyle = 'rgba(27,16,48,.66)'; ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x0, y0, 370, h0, 12); ctx.fill(); ctx.stroke();
-    txt('MOVE LIST', x0 + 14, y0 + 24, 15, '#ffcc33', 'left', 3); txt('H to hide · WASD move · mouse aim', x0 + 358, y0 + 24, 10, '#c8c8e0', 'right', 3);
-    MOVELIST.forEach(([k, n, id, d], i) => {
-      const y = y0 + 46 + i * lh, cd = cdLeft(id), act = P.skill && (P.skill.def.id === id || (id === 'light1' && P.skill.def.grp === 'light'));
-      const canCancel = P.skill && P.skill.t >= P.skill.def.cancel && (P.skill.def.into.includes(id) || (id === 'light1' && P.skill.def.into.includes('light')));
-      if (act) { ctx.fillStyle = 'rgba(255,204,51,.25)'; ctx.fillRect(x0 + 6, y - 14, 358, lh - 1); }
-      else if (canCancel) { ctx.fillStyle = 'rgba(255,143,200,.18)'; ctx.fillRect(x0 + 6, y - 14, 358, lh - 1); }
-      const dim = cd > 0 || (id === 'finisher' && style < 100);
-      txt(k, x0 + 14, y, 12, dim ? '#7a7290' : '#ffe14a', 'left', 3);
-      txt(n, x0 + 106, y, 12, dim ? '#7a7290' : '#ffffff', 'left', 3);
-      txt(cd > 0 ? cd.toFixed(1) + 's' : d, x0 + 358, y, 10, cd > 0 ? '#ff8a8a' : '#a8e6ff', 'right', 3);
-    });
-  } else txt('H: move list', 16, H - 18, 13, '#ffffff', 'left', 3);
-  if (P.skill && P.skill.t >= P.skill.def.cancel && P.skill.def.id !== 'dash') txt('CANCEL WINDOW', W / 2, H - 30, 14, '#ff8fc8', 'center', 4);
+  if (combo > 1) { const pop = 1 + Math.max(0, comboT - 2.0) * 2; txt(combo + '', rx, 70, Math.round(56 * pop), '#ffffff', 'right', 7); txt('HIT COMBO', rx, 92, 16, '#ffcc33', 'right', 4); bar(rx - 120, 100, 120, 5, comboT / 2.2, '#ffcc33'); }
+  txt('WASD move · mouse aim · hover skills for info', W - 16, H - 12, 11, '#ffffff', 'right', 3);
+  drawHotbar();
   // banner
   if (banner) {
     const k = banner.t / banner.life, a = k < .15 ? k / .15 : k > .8 ? (1 - k) / .2 : 1, sc = k < .15 ? 1.6 - k * 4 : 1;
@@ -825,15 +902,15 @@ function step(rdt) {
   if (!G.over) { updatePlayer(dt); for (const e of enemies) updateEnemy(e, dt); updateTeles(dt); updateFlow(dt); }
   updateParts(dt);
   comboT -= dt; if (comboT <= 0) combo = 0;
-  style = Math.max(0, style - dt * (combo > 0 ? .8 : 2.5));
   const [tx, ty] = iso(P.x, P.y); cam.x = lerp(cam.x, tx, 1 - Math.exp(-7 * rdt)); cam.y = lerp(cam.y, ty, 1 - Math.exp(-7 * rdt));
 }
 // debug / test hooks
 window.G = G;
 G.debug = {
-  state: () => ({ hp: P.hp, x: P.x, y: P.y, enemies: enemies.filter(e => !e.dead).length, wave: waveIdx, combo, maxCombo, style: Math.round(style), boss: boss ? boss.hp : null, skill: P.skill && P.skill.def.id, teles: teles.length, over: G.over, result: G.result }),
+  state: () => ({ hp: P.hp, x: P.x, y: P.y, enemies: enemies.filter(e => !e.dead).length, wave: waveIdx, combo, maxCombo, ult: Math.round(ult), runes: P.runes, cds: Object.fromEntries(Object.entries(P.cds).map(([k, v]) => [k, +Math.max(0, v - G.now).toFixed(1)])), boss: boss ? boss.hp : null, skill: P.skill && P.skill.def.id, teles: teles.length, over: G.over, result: G.result }),
   skipToBoss: () => { enemies = []; waveIdx = 2; waveTimer = .1; },
-  fullStyle: () => { style = 100; },
+  fullUlt: () => { ult = 100; },
+  slots: () => barLayout().map(r => ({ id: r.b.id, x: r.x + r.s / 2, y: r.y + r.s / 2 })),
   nearScreen: () => { let best = null, bd = 1e9; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - P.x, e.y - P.y); if (d < bd) { bd = d; best = e; } } if (!best) return null; const [sx, sy] = iso(best.x, best.y); return [sx + G.ox, sy + G.oy - 16]; },
   teleK: () => teles.reduce((m, T) => T.done ? m : Math.max(m, T.t / T.dur), 0),
   bossHp: n => { if (boss) boss.hp = n; },
