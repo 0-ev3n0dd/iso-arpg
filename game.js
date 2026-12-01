@@ -47,25 +47,25 @@ function request(id) { buffer = { id, t: G.now }; }
 // ---------- skills ----------
 // times in seconds. hits: t, r (reach), arc (deg), off (forward offset), dmg, cc, kb, hs (hitstop), sh (shake)
 const SK = {
-  basic1: { name: 'Rune Slash', grp: 'basic', dur: .36, chain: .28, col: '#ffffff', swing: [-2.1, .9],
+  basic1: { name: 'Rune Slash', grp: 'basic', st: 3, dur: .36, chain: .28, col: '#ffffff', swing: [-2.1, .9],
     hits: [{ t: .11, r: 1.7, arc: 120, off: .3, dmg: 14, kb: 1.6, rune: 1 }], move: [[0, .12, 4, 'fwd']] },
-  basic2: { name: 'Rune Slash', grp: 'basic', dur: .36, chain: .28, col: '#ffffff', swing: [.9, -1.9],
+  basic2: { name: 'Rune Slash', grp: 'basic', st: 3, dur: .36, chain: .28, col: '#ffffff', swing: [.9, -1.9],
     hits: [{ t: .11, r: 1.7, arc: 120, off: .3, dmg: 16, kb: 1.6, rune: 1 }], move: [[0, .12, 4, 'fwd']] },
-  basic3: { name: 'Rune Slash', grp: 'basic', dur: .5, chain: .42, col: '#bff4ff', swing: [-2.7, 1.3],
+  basic3: { name: 'Rune Slash', grp: 'basic', st: 5, dur: .5, chain: .42, col: '#bff4ff', swing: [-2.7, 1.3],
     hits: [{ t: .2, r: 2.0, arc: 150, off: .3, dmg: 26, cc: 'knockdown', kb: 4, hs: .08, sh: 6, rune: 1 }], move: [[.05, .2, 6, 'fwd']] },
-  dodge: { name: 'Valhalla Step', grp: 'dodge', dur: .32, st: 25, ifr: [0, .26], col: '#8be9ff', swing: [.6, .6],
+  dodge: { name: 'Valhalla Step', grp: 'dodge', dur: .36, st: 18, ifr: [0, .26], col: '#8be9ff', swing: [.6, .6],
     hits: [], move: [[0, .26, 13, 'dash']], ghost: 1 },
-  charge: { name: 'Berserker Charge', grp: 'skill', dur: .6, cd: 6, sa: [0, .5], col: '#ff5a4a', swing: [0, 0],
+  charge: { name: 'Berserker Charge', grp: 'skill', dur: .78, st: 24, sa: [0, .5], col: '#ff5a4a', swing: [0, 0],
     hits: [{ t: .06, sweep: .34, r: 1.4, arc: 360, off: .4, dmg: 32, cc: 'knockdown', kb: 7, hs: .06, sh: 7 }], move: [[.04, .38, 15, 'fwd']] },
-  whirl: { name: 'Fenrir Whirlwind', grp: 'skill', dur: 1.0, cd: 9, sa: [0, 1.0], col: '#e8fbff', spin: 1,
+  whirl: { name: 'Fenrir Whirlwind', grp: 'skill', dur: 1.15, st: 36, sa: [0, 1.0], col: '#e8fbff', spin: 1,
     hits: [.12, .3, .48, .66].map(t => ({ t, r: 2.4, arc: 360, off: 0, dmg: 14, kb: 1.2, hs: .03, sh: 3 })).concat([{ t: .84, r: 2.6, arc: 360, off: 0, dmg: 24, cc: 'stun', kb: 3, hs: .07, sh: 6 }]), move: [[0, 1, 3.4, 'free']] },
-  launcher: { name: 'Valkyrie Rise', grp: 'skill', dur: .5, cd: 7, col: '#5ce1ff', swing: [1.4, -2.3],
+  launcher: { name: 'Valkyrie Rise', grp: 'skill', dur: .62, st: 18, col: '#5ce1ff', swing: [1.4, -2.3],
     hits: [{ t: .16, r: 2.2, arc: 200, off: .3, dmg: 30, cc: 'float', kb: 1, hs: .08, sh: 5 }], move: [[0, .14, 3, 'fwd']] },
-  aegis: { name: 'Aegis of Odin', grp: 'skill', dur: .45, cd: 20, sa: [0, .45], col: '#ffcc33', hop: .3,
+  aegis: { name: 'Aegis of Odin', grp: 'skill', dur: .65, st: 28, sa: [0, .45], col: '#ffcc33', hop: .3,
     hits: [{ t: .22, r: 2.6, arc: 360, off: 0, dmg: 16, cc: 'stun', kb: 6, hs: .06, sh: 8, quake: 1 }] },
-  sig: { name: 'Thunderfall', grp: 'sig', cdKey: 'sig', dur: .78, cd: 9, ifr: [.05, .48], col: '#fff36b', swing: [-2.6, 1.4], leap: .46,
+  sig: { name: 'Thunderfall', grp: 'sig', dur: .95, st: 40, ifr: [.05, .48], col: '#fff36b', swing: [-2.6, 1.4], leap: .46,
     hits: [{ t: .48, r: 2.7, arc: 360, off: 0, dmg: 55, cc: 'stun', kb: 4, hs: .12, sh: 13, bolt: 1, quake: 1 }] },
-  sigE: { name: 'Thunderfall (Empowered)', grp: 'sig', cdKey: 'sig', dur: 1.0, cd: 9, ifr: [.05, .55], col: '#c79bff', swing: [-2.6, 1.4], leap: .46,
+  sigE: { name: 'Thunderfall (Empowered)', grp: 'sig', dur: 1.15, st: 40, ifr: [.05, .55], col: '#c79bff', swing: [-2.6, 1.4], leap: .46,
     hits: [{ t: .48, r: 3.6, arc: 360, off: 0, dmg: 95, cc: 'bound', kb: 5, hs: .16, sh: 18, bolt: 1, quake: 1 },
       { t: .66, r: 3.2, arc: 360, off: 0, dmg: 28, kb: 2, hs: .04, sh: 7, bolt: 1, quake: 1 },
       { t: .84, r: 3.2, arc: 360, off: 0, dmg: 28, kb: 2, hs: .04, sh: 7, bolt: 1, quake: 1 }] },
@@ -78,9 +78,9 @@ const BAR = [
   { id: 's1', key: '1', sk: 'charge', icon: 'charge', desc: ['Gap closer. Rush forward through enemies,', 'knocking them down. Super armor.'] },
   { id: 's2', key: '2', sk: 'whirl', icon: 'whirl', desc: ['AoE. Spin for 5 hits around you (steer', 'with WASD), final hit stuns. Super armor.'] },
   { id: 's3', key: '3', sk: 'launcher', icon: 'launcher', desc: ['Launch enemies in front into the air', '(FLOAT). Juggle them with basic attacks.'] },
-  { id: 's4', key: '4', sk: 'aegis', icon: 'aegis', desc: ['Defensive. Heal 15% HP, stun shockwave,', 'then 6s of super armor and -50% damage.'] },
-  { id: 'sig', key: 'F', sk: 'sig', icon: 'sig', sig: 1, desc: ['SIGNATURE. Leap to the cursor and call', 'lightning (STUN). Basic hits build Runes:', 'at 5 Runes it is EMPOWERED: bigger,', 'BOUND slam + 2 aftershocks. I-frames.'] },
-  { id: 'ult', key: 'R', sk: 'ult', icon: 'ult', ultS: 1, desc: ['ULTIMATE. Charges from damage dealt', '(and taken). 5 lightning strikes, then a', 'huge BOUND blast. Invulnerable.'] },
+  { id: 's4', key: '4', sk: 'aegis', icon: 'aegis', desc: ['Defensive. Stun shockwave + a rune ward', 'for 6s: absorbs 15 dmg +12 per Rune spent,', 'heals 4% HP per Rune. Consumes all Runes.'] },
+  { id: 'sig', key: 'F', sk: 'sig', icon: 'sig', sig: 1, desc: ['SIGNATURE. Leap to the cursor and call', 'lightning (STUN). Basic hits build Runes:', 'at 5 Runes it is EMPOWERED: bigger,', 'BOUND slam + 2 aftershocks (uses Runes).'] },
+  { id: 'ult', key: 'R', sk: 'ult', icon: 'ult', ultS: 1, desc: ['ULTIMATE. Charges from damage dealt', '(and taken). 5 lightning strikes, then a', 'huge BOUND blast. Invulnerable. No stamina.'] },
 ];
 
 // ---------- game state ----------
@@ -88,7 +88,7 @@ const G = { now: 0, over: false };
 let P, enemies, parts, teles, decor, banner, waveIdx, waveTimer, hitstop, shake, timeScale, combo, comboT, maxCombo, ult, boss, cam, stats;
 
 function restart() {
-  P = { x: N / 2, y: N / 2 + 2, z: 0, hp: 220, maxHp: 220, st: 100, face: -Math.PI * .75, skill: null, flinch: 0, cds: {}, lastSkill: '', lastEnd: -9, moving: false, mdx: 0, mdy: -1, hurtFlash: 0, dead: false, runes: 0, aegis: 0 };
+  P = { x: N / 2, y: N / 2 + 2, z: 0, hp: 220, maxHp: 220, st: 100, face: -Math.PI * .75, skill: null, flinch: 0, regenDelay: 0, lastAct: -9, winded: 0, exhausted: false, ward: 0, lastSkill: '', lastEnd: -9, moving: false, mdx: 0, mdy: -1, hurtFlash: 0, dead: false, runes: 0, aegis: 0 };
   enemies = []; parts = []; teles = []; banner = null; waveIdx = -1; waveTimer = 1.2;
   hitstop = 0; shake = 0; timeScale = 1; combo = 0; comboT = 0; maxCombo = 0; ult = 0; boss = null;
   stats = { dmg: 0, ults: 0, t0: G.now };
@@ -191,7 +191,7 @@ function spawnDraugr(x, y, elite) {
   enemies.push({ id: ++EID, type: 'draugr', x, y, z: 0, vz: 0, hp: elite ? 160 : 90, maxHp: elite ? 160 : 90, r: .45, ai: 'spawn', aiT: .8, cc: null, ccT: 0, ccHits: [], resistUntil: -1, face: 0, flash: 0, kbx: 0, kby: 0, dead: false, deadT: 0, elite, spd: elite ? 2.7 : 2.3, dmg: elite ? 16 : 11, bounced: false, wob: Math.random() * 9 });
 }
 function spawnBoss() {
-  boss = { id: ++EID, type: 'boss', name: 'HRIMGAR, FROST JOTUN', x: N / 2, y: 5, z: 0, vz: 0, hp: 2600, maxHp: 2600, r: 1.3, ai: 'spawn', aiT: 1.6, cc: null, ccT: 0, ccHits: [], resistUntil: -1, face: Math.PI / 2, flash: 0, kbx: 0, kby: 0, dead: false, deadT: 0, atkI: 0, phase: 1, spd: 1.4, wob: 0 };
+  boss = { id: ++EID, type: 'boss', name: 'HRIMGAR, FROST JOTUN', x: N / 2, y: 5, z: 0, vz: 0, hp: 3000, maxHp: 3000, r: 1.3, ai: 'spawn', aiT: 1.6, cc: null, ccT: 0, ccHits: [], resistUntil: -1, face: Math.PI / 2, flash: 0, kbx: 0, kby: 0, dead: false, deadT: 0, atkI: 0, phase: 1, spd: 1.4, wob: 0 };
   enemies.push(boss);
   bannerSet('HRIMGAR AWAKENS', 'Watch the glowing tiles!', '#7fd4ff');
   shake = 14;
@@ -312,13 +312,19 @@ function hurtPlayer(dmg, fx, fy, aoe) {
   if (P.dead || G.over) return;
   const sk = P.skill;
   if (sk && sk.def.ifr && sk.t >= sk.def.ifr[0] && sk.t <= sk.def.ifr[1]) { addText(P.x, P.y, 'EVADE', '#8be9ff', 18); return; }
-  const sa = (sk && sk.def.sa && sk.t >= sk.def.sa[0] && sk.t <= sk.def.sa[1]) || P.aegis > 0;
-  if (sa) dmg *= P.aegis > 0 ? .5 : .6;
-  dmg = Math.round(dmg * rnd(.9, 1.1));
+  dmg = Math.round(dmg * rnd(.9, 1.1) * (P.winded > 0 ? 1.3 : 1));
+  if (P.ward > 0) {
+    const ab = Math.min(P.ward, dmg); P.ward -= ab; dmg -= ab;
+    addNum(P.x, P.y, .3, 'WARD -' + ab, '#ffcc33', 18);
+    if (P.ward <= 0) { P.aegis = 0; ring(P.x, P.y, 1.2, '#ffcc33', .3, 4); }
+    if (dmg <= 0) return;
+  }
+  const sa = sk && sk.def.sa && sk.t >= sk.def.sa[0] && sk.t <= sk.def.sa[1] && P.winded <= 0;
+  if (sa) dmg = Math.round(dmg * .6);
   P.hp -= dmg; P.hurtFlash = .2; ult = Math.min(100, ult + dmg / 4);
   addNum(P.x, P.y, .3, '-' + dmg, '#ff4a5a', 24);
   shake = Math.max(shake, 7);
-  if (sa) addText(P.x, P.y, P.aegis > 0 ? 'AEGIS' : 'SUPER ARMOR', '#ffcc33', 15);
+  if (sa) addText(P.x, P.y, 'SUPER ARMOR', '#ffcc33', 15);
   else {
     P.skill = null; P.flinch = aoe ? .45 : .3;
     const a = Math.atan2(P.y - fy, P.x - fx); P.kbx = Math.cos(a) * 6; P.kby = Math.sin(a) * 6;
@@ -339,10 +345,9 @@ function skillFor(id) {
   if (id === 'sig') return P.runes >= 5 ? 'sigE' : 'sig';
   return { s1: 'charge', s2: 'whirl', s3: 'launcher', s4: 'aegis', dodge: 'dodge', ult: 'ult' }[id];
 }
-function cdKey(def) { return def.cdKey || def.id; }
-function cdLeft(def) { return Math.max(0, (P.cds[cdKey(def)] || 0) - G.now); }
+function recoveryStart(def) { let t = 0; for (const h of def.hits) t = Math.max(t, h.t + (h.sweep || 0)); return t; }
 function unavailable(def) {
-  if (def.cd && cdLeft(def) > 0) return 'COOLDOWN';
+  if (P.winded > 0) return 'WINDED';
   if (def.st && P.st < def.st) return 'NO STAMINA';
   if (def.grp === 'ult' && ult < 100) return 'ULTIMATE NOT READY';
   return '';
@@ -352,11 +357,13 @@ function tryBuffer() {
   if (!buffer) return;
   if (G.now - buffer.t > .4 || P.dead) { buffer = null; return; }
   if (P.flinch > 0) return;
+  if (P.winded > 0) { if (!buffer.held) addText(P.x, P.y, 'WINDED', '#9ad0ff', 14); buffer = null; return; }
   const def = SK[skillFor(buffer.id)];
   if (!def) { buffer = null; return; }
   if (P.skill) {
     const cur = P.skill.def;
-    const can = (def.grp === 'dodge' && cur.grp !== 'ult' && cur.grp !== 'dodge') ||
+    // dodge can cut a move's recovery frames, never its wind-up or active frames
+    const can = (def.grp === 'dodge' && cur.grp !== 'ult' && cur.grp !== 'dodge' && (cur.grp === 'basic' || P.skill.t >= recoveryStart(cur))) ||
       (cur.grp === 'basic' && def.grp !== 'basic' && def.grp !== 'dodge') ||
       (cur.grp === 'basic' && def.grp === 'basic' && P.skill.t >= cur.chain);
     if (!can) return; // stays buffered until the current action ends
@@ -376,11 +383,16 @@ function startSkill(id) {
     if (d > .01) { dx = dx / d * m; dy = dy / d * m; } else { dx = dy = 0; }
     P.skill.tx = clamp(P.x + dx, MIN, MAX); P.skill.ty = clamp(P.y + dy, MIN, MAX);
   }
-  if (def.cd) P.cds[cdKey(def)] = G.now + def.cd;
-  if (def.st) P.st -= def.st;
+  if (def.st) { P.st -= def.st; if (def.st >= 15) P.regenDelay = .6; if (P.st < 10) { P.st = Math.max(0, P.st); P.exhausted = true; } }
+  P.lastAct = G.now;
   if (id === 'ult') { ult = 0; stats.ults++; shake = 10; bannerSet("VALHALLA'S WRATH", '', '#ffd700'); banner.life = 1.3; }
   if (id === 'sigE') { P.runes = 0; addText(P.x, P.y, 'EMPOWERED!', '#c79bff', 18); }
-  if (id === 'aegis') { P.aegis = 6; const heal = Math.round(P.maxHp * .15); P.hp = Math.min(P.maxHp, P.hp + heal); addNum(P.x, P.y, .3, '+' + heal, '#79d951', 24); ring(P.x, P.y, 1.6, '#ffcc33', .5, 6); }
+  if (id === 'aegis') {
+    const r = P.runes; P.runes = 0; P.aegis = 6; P.ward = 15 + 12 * r;
+    const heal = Math.round(P.maxHp * .04 * r);
+    if (heal) { P.hp = Math.min(P.maxHp, P.hp + heal); addNum(P.x, P.y, .3, '+' + heal, '#79d951', 24); }
+    addText(P.x, P.y, 'WARD ' + P.ward, '#ffcc33', 16); ring(P.x, P.y, 1.6, '#ffcc33', .5, 6);
+  }
   if (def.sa) ring(P.x, P.y, 1.1, '#ffcc33', .3, 4);
 }
 function updatePlayer(dt) {
@@ -389,9 +401,11 @@ function updatePlayer(dt) {
   if (keys.KeyW) sy -= 1; if (keys.KeyS) sy += 1; if (keys.KeyA) sx -= 1; if (keys.KeyD) sx += 1;
   let mx = sx + 2 * sy, my = 2 * sy - sx; const ml = Math.hypot(mx, my);
   P.moving = ml > 0 && !P.dead; if (P.moving) { P.mdx = mx / ml; P.mdy = my / ml; }
-  P.st = Math.min(100, P.st + 28 * dt);
+  if (P.winded > 0) { P.winded -= dt; P.st = Math.min(100, P.st + 22 * dt); if (P.winded <= 0) addText(P.x, P.y, 'RECOVERED', '#79d951', 14); if (Math.random() < .2) sparks(P.x, P.y, 1.6, '#7fd4ff', 1, 1.5); }
+  else if (P.regenDelay > 0) P.regenDelay -= dt;
+  else { const busy = (P.skill && P.skill.def.grp !== 'dodge') || G.now - P.lastAct < 1.2; P.st = Math.min(100, P.st + (busy ? 8 : 34) * dt); }
   P.hurtFlash = Math.max(0, P.hurtFlash - dt);
-  if (P.aegis > 0) { P.aegis = Math.max(0, P.aegis - dt); if (Math.random() < .25) sparks(P.x + rnd(-.4, .4), P.y + rnd(-.4, .4), rnd(.2, 1.4), '#ffcc33', 1, 1.5); }
+  if (P.aegis > 0) { P.aegis = Math.max(0, P.aegis - dt); if (P.aegis <= 0) P.ward = 0; if (Math.random() < .25) sparks(P.x + rnd(-.4, .4), P.y + rnd(-.4, .4), rnd(.2, 1.4), '#ffcc33', 1, 1.5); }
   if (P.kbx) { P.x += P.kbx * dt; P.y += P.kby * dt; P.kbx *= Math.exp(-9 * dt); P.kby *= Math.exp(-9 * dt); if (Math.abs(P.kbx) < .05) P.kbx = P.kby = 0; }
   if (P.dead) { P.x = clamp(P.x, MIN, MAX); P.y = clamp(P.y, MIN, MAX); return; }
   if (P.flinch > 0) { P.flinch -= dt; }
@@ -438,9 +452,10 @@ function updatePlayer(dt) {
       if (any) { hitstop = Math.max(hitstop, h.hs || .05); shake = Math.max(shake, h.sh || 3); }
     });
     if (sk.t >= def.dur) { P.lastSkill = def.id; P.lastEnd = G.now; P.skill = null; P.z = 0; }
+    if (!P.skill && P.exhausted) { P.exhausted = false; P.winded = 1.4; buffer = null; addText(P.x, P.y, 'WINDED!', '#9ad0ff', 20); }
   } else {
     P.z = 0;
-    if (P.moving) { P.x += P.mdx * 5.4 * dt; P.y += P.mdy * 5.4 * dt; }
+    if (P.moving) { const sp = P.winded > 0 ? 2.6 : 5.4; P.x += P.mdx * sp * dt; P.y += P.mdy * sp * dt; }
     P.face = aimAngle();
   }
   P.x = clamp(P.x, MIN, MAX); P.y = clamp(P.y, MIN, MAX);
@@ -610,6 +625,7 @@ function drawPlayer(ox, oy) {
   const sk = P.skill, ifr = sk && sk.def.ifr && sk.t >= sk.def.ifr[0] && sk.t <= sk.def.ifr[1];
   const o = heroOpts(P.face, { alpha: ifr ? .6 : 1, lying: P.dead ? 1 : 0 });
   if (P.flinch > 0) o.wa = .8;
+  if (P.winded > 0 && !P.dead) { o.wa = 1.2; o.dazed = 1; o.bob = Math.sin(G.now * 6) * 2; }
   if (P.aegis > 0) { ctx.save(); ctx.translate(sx + ox, sy + oy); ctx.scale(1, .5); ctx.strokeStyle = 'rgba(255,204,51,.85)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.now * 60; ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.stroke(); ctx.restore(); }
   chibi(sx + ox, zy + oy, o);
   // aim indicator
@@ -782,15 +798,11 @@ function drawSlot(x, y, s, kind, o) {
   ctx.beginPath(); ctx.roundRect(x, y, s, s, 7); ctx.clip();
   drawIcon(kind, x + s / 2, y + s / 2, s);
   if (o.charge != null && o.charge < 1) { ctx.fillStyle = 'rgba(15,8,30,.7)'; ctx.fillRect(x, y, s, s * (1 - o.charge)); ctx.fillStyle = '#ffd700'; ctx.fillRect(x, y + s * (1 - o.charge) - 2, s, 3); }
-  if (o.cdFrac > 0) {
-    ctx.fillStyle = 'rgba(15,8,30,.68)'; ctx.beginPath(); ctx.moveTo(x + s / 2, y + s / 2);
-    ctx.arc(x + s / 2, y + s / 2, s, -Math.PI / 2, -Math.PI / 2 + TAU * o.cdFrac); ctx.closePath(); ctx.fill();
-  }
   if (o.dim) { ctx.fillStyle = 'rgba(40,30,60,.45)'; ctx.fillRect(x, y, s, s); }
   ctx.restore();
   const bc = o.active ? '#ffffff' : o.glow ? `hsl(45,100%,${55 + 20 * Math.sin(G.now * 8)}%)` : o.border || '#8a7aa8';
   ctx.strokeStyle = bc; ctx.lineWidth = o.active || o.glow ? 4 : 2.5; ctx.beginPath(); ctx.roundRect(x, y, s, s, 7); ctx.stroke();
-  if (o.cdText) txt(o.cdText, x + s / 2, y + s / 2 + 7, Math.round(s * .36), '#ffffff', 'center', 4);
+  if (o.cost != null) { const cw = String(o.cost).length * 7 + 12, cx0 = x + s - cw + 6, cy0 = y + s - 12; ctx.fillStyle = o.dim ? '#5a2a3a' : '#2f7a2a'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, 17, 6); ctx.fill(); ctx.stroke(); txt(String(o.cost), cx0 + cw / 2, cy0 + 13, 12, o.dim ? '#ff9a9a' : '#d8ffd0', 'center', 2); }
   if (o.center) txt(o.center, x + s / 2, y + s / 2 + 6, Math.round(s * .26), '#ffe14a', 'center', 4);
   if (o.key) { ctx.fillStyle = OUT; ctx.beginPath(); ctx.roundRect(x - 6, y - 8, Math.max(20, o.key.length * 8 + 10), 18, 5); ctx.fill(); txt(o.key, x - 6 + Math.max(20, o.key.length * 8 + 10) / 2, y + 6, 12, '#ffe14a', 'center', 2); }
 }
@@ -799,16 +811,20 @@ function drawHotbar() {
   // basic + dodge mini slots on the left
   const ms = Math.round(S * .72), mx = L[0].x - 2 * ms - 34, my = L[0].y + S - ms;
   const basicAct = P.skill && P.skill.def.grp === 'basic';
-  drawSlot(mx, my, ms, 'basic', { key: 'LMB', active: basicAct });
-  const dodgeDim = P.st < SK.dodge.st;
-  drawSlot(mx + ms + 14, my, ms, 'dodge', { key: 'SPACE', dim: dodgeDim, active: P.skill && P.skill.def.grp === 'dodge', charge: P.st / 100 < 1 ? P.st / 100 : null });
+  drawSlot(mx, my, ms, 'basic', { key: 'LMB', active: basicAct, cost: '3-5', dim: !!unavailable(SK.basic3) });
+  drawSlot(mx + ms + 14, my, ms, 'dodge', { key: 'SPACE', dim: !!unavailable(SK.dodge), active: P.skill && P.skill.def.grp === 'dodge', cost: SK.dodge.st });
+  // stamina bar above the hotbar
+  const bx = mx, bw = L[5].x + S - mx, by = L[0].y - 34;
+  bar(bx, by, bw, 10, P.st / 100, P.winded > 0 ? '#7fa8ff' : P.st < 25 ? '#ffb13b' : '#79d951');
+  txt(P.winded > 0 ? 'WINDED ' + P.winded.toFixed(1) + 's' : 'STAMINA ' + Math.floor(P.st), bx, by - 6, 11, P.winded > 0 ? '#9ad0ff' : '#d8ffd0', 'left', 3);
+  if (P.ward > 0) txt('WARD ' + Math.ceil(P.ward) + ' · ' + P.aegis.toFixed(1) + 's', bx + bw, by - 6, 11, '#ffcc33', 'right', 3);
   let hover = null;
   for (const r of L) {
     const b = r.b, def = SK[b.id === 'sig' ? skillFor('sig') : b.sk];
-    const cd = def.cd ? cdLeft(def) : 0, why = unavailable(def);
+    const why = unavailable(def);
     const active = P.skill && (P.skill.def.id === def.id || (b.sig && P.skill.def.grp === 'sig'));
-    const o = { key: b.key, active, dim: !!why && !b.ultS, cdFrac: def.cd ? cd / def.cd : 0, cdText: cd > 0 ? (cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1)) : '' };
-    if (b.sig) { o.border = '#c79bff'; if (P.runes >= 5 && !cd) o.glow = 1; }
+    const o = { key: b.key, active, dim: !!why && !b.ultS, cost: def.st };
+    if (b.sig) { o.border = '#c79bff'; if (P.runes >= 5 && !why) o.glow = 1; }
     if (b.ultS) { o.border = '#ff8a3c'; o.charge = ult / 100; if (ult >= 100) o.glow = 1; else o.center = Math.floor(ult) + '%'; }
     drawSlot(r.x, r.y, r.s, b.icon, o);
     if (b.sig) { // rune pips
@@ -828,7 +844,7 @@ function drawTooltip(r) {
   ctx.fillStyle = 'rgba(27,16,48,.92)'; ctx.strokeStyle = b.sig ? '#c79bff' : b.ultS ? '#ff8a3c' : '#ffcc33'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
   txt(def.name, x + 12, y + 22, 15, '#ffcc33', 'left', 3);
-  const meta = b.ultS ? `[${b.key}]  ·  Needs 100% charge (${Math.floor(ult)}%)` : `[${b.key}]  ·  Cooldown ${def.cd}s` + (def.sa ? '  ·  Super armor' : def.ifr ? '  ·  I-frames' : '');
+  const meta = b.ultS ? `[${b.key}]  ·  Divine charge ${Math.floor(ult)}% / 100` : `[${b.key}]  ·  Stamina ${def.st}  ·  ${def.dur.toFixed(2)}s commit` + (def.sa ? '  ·  Super armor' : def.ifr ? '  ·  I-frames' : '');
   txt(meta, x + 12, y + 40, 11, '#a8e6ff', 'left', 3);
   lines.forEach((l, i) => txt(l, x + 12, y + 60 + i * 16, 12, '#ffffff', 'left', 3));
 }
@@ -837,8 +853,7 @@ function drawHUD() {
   txt('BRYNJA', 22, 34, 20, '#ffcc33');
   txt('Rune Valkyrie', 120, 34, 14, '#ffffff', 'left', 4);
   bar(22, 44, 260, 18, P.hp / P.maxHp, '#ff4a5a'); txt(Math.ceil(P.hp) + ' / ' + P.maxHp, 152, 59, 13, '#fff', 'center', 3);
-  bar(22, 72, 200, 9, P.st / 100, '#79d951');
-  if (P.aegis > 0) { txt('AEGIS ' + P.aegis.toFixed(1) + 's', 232, 82, 12, '#ffcc33', 'left', 3); }
+  bar(22, 72, 200, 9, P.st / 100, P.winded > 0 ? '#7fa8ff' : '#79d951');
   // wave
   const wtxt = waveIdx < 0 ? 'Get ready…' : WAVES[waveIdx] === 'boss' ? 'BOSS' : `Wave ${waveIdx + 1} / 3`;
   txt(wtxt, W / 2, 34, 20, '#ffffff', 'center');
@@ -907,7 +922,7 @@ function step(rdt) {
 // debug / test hooks
 window.G = G;
 G.debug = {
-  state: () => ({ hp: P.hp, x: P.x, y: P.y, enemies: enemies.filter(e => !e.dead).length, wave: waveIdx, combo, maxCombo, ult: Math.round(ult), runes: P.runes, cds: Object.fromEntries(Object.entries(P.cds).map(([k, v]) => [k, +Math.max(0, v - G.now).toFixed(1)])), boss: boss ? boss.hp : null, skill: P.skill && P.skill.def.id, teles: teles.length, over: G.over, result: G.result }),
+  state: () => ({ hp: P.hp, x: P.x, y: P.y, enemies: enemies.filter(e => !e.dead).length, wave: waveIdx, combo, maxCombo, ult: Math.round(ult), runes: P.runes, st: Math.round(P.st), winded: +P.winded.toFixed(2), ward: P.ward, boss: boss ? boss.hp : null, skill: P.skill && P.skill.def.id, teles: teles.length, over: G.over, result: G.result }),
   skipToBoss: () => { enemies = []; waveIdx = 2; waveTimer = .1; },
   fullUlt: () => { ult = 100; },
   slots: () => barLayout().map(r => ({ id: r.b.id, x: r.x + r.s / 2, y: r.y + r.s / 2 })),
