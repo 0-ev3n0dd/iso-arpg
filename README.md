@@ -1,28 +1,31 @@
 # Valhalla Rising: combat sandbox
 
-An isometric action RPG combat prototype that runs in the browser. It has MMO-style action-bar combat and chibi Norse art. Plain JavaScript and Canvas 2D, no build step.
+An isometric action RPG combat prototype in the browser. Every skill is either a **setup** (it creates an opening) or a **finisher** (it cashes that opening in). There are no cooldowns and no stamina. Plain JavaScript and Canvas 2D, no build step.
 
 **Play:** https://0-ev3n0dd.github.io/iso-arpg/
 
-## No cooldowns: effort costs stamina
-Every move can be used as often as you like. What limits you is how much effort it takes and how long it commits you.
-- **Stamina:** 100 max. Moves costing 15 or more pause regen for 0.6s. Regen is 8/s while you're attacking (or for 1.2s after acting) and 34/s once you back off.
-- **Winded:** if a move leaves you under 10 stamina, you're winded for 1.4s once it ends. You can't act, you move at half speed, you take +30% damage and you have no super armor.
-- **Commitment:** bigger moves have longer animations. Dodge can only cut a move's recovery frames, not its wind-up or its hits.
+## How a fight works
+1. **Create an opening** with 1, 2, 3 or a well-timed RMB parry.
+2. While the foe is STUNNED, DOWN, LAUNCHED or BOUND, **cash it in** with 4 or F. The finisher changes to match the state, and it hits much harder on the right one.
+3. Landing a Signature on an opening awakens **Valkyrie Aspect** for 10 seconds. Soul is built by fighting well, and the Ultimate spends a full Soul meter.
+
+Spam the same setup twice in a row and they adapt to it. Mix your routes.
 
 ## Controls
-| Key | Action | Stamina | Commit |
-|---|---|---|---|
-| WASD / mouse | Move / aim | | |
-| LMB (hold) | Rune Slash: 3-hit chain, 3rd hit knocks down, each hit builds a Rune | 3 / 3 / 5 | 0.36-0.5s |
-| Space / Shift | Valhalla Step: dodge with i-frames | 18 | 0.36s |
-| 1 | Berserker Charge: gap closer, knockdown, super armor | 24 | 0.78s |
-| 2 | Fenrir Whirlwind: 5-hit AoE spin, final stun, super armor | 36 | 1.15s |
-| 3 | Valkyrie Rise: launcher (float), juggle with basics | 18 | 0.62s |
-| 4 | Aegis of Odin: stun shockwave + a 6s rune ward (absorbs 15 + 12 per Rune) and heals 4% HP per Rune. Consumes all Runes | 28 | 0.65s |
-| F | **Signature: Thunderfall**: leap to the cursor with a lightning slam. Empowered at 5 Runes: bigger, bound + 2 aftershocks | 40 | 0.95-1.15s |
-| R | **Ultimate: Valhalla's Wrath**: divine power, charged by damage dealt and taken. No stamina cost | charge | 1.45s |
+| Key | Skill | Role |
+|---|---|---|
+| WASD / mouse | Move / aim | |
+| LMB (hold) | Rune Slash, 3-hit chain. Juggles a launched foe. | Pressure |
+| Space / Shift | Valhalla Step. I-frames, short recovery. | Defense |
+| RMB | **Aegis Guard.** Parry a melee strike: stun, a little health, Soul. Miss and you are open. | Setup |
+| 1 | **Berserker Charge.** Gap closer, knocks down, breaks a guard. | Setup |
+| 2 | **Fenrir Whirlwind.** Steerable spin, last hit stuns a group. | Setup |
+| 3 | **Valkyrie Rise.** Launches a foe into the air. | Setup |
+| 4 | **Finisher** (free). Crush on DOWN/BOUND, Skyrend on LAUNCHED, Pierce on STUNNED. Weak if they are ready. | Finisher |
+| F | **Thunderfall.** Leap to the cursor, lightning slam. Costs 50 Soul (free during Aspect). Devastating on an opening, and a correct hit awakens Aspect. | Signature |
+| R | **Valhalla's Wrath.** Costs 100 Soul. Invulnerable, slow motion, huge bound blast. | Ultimate |
+| M | Mute | |
 
-Runes are the shared resource that keeps healing and empowerment honest. You earn them by landing basic attacks, then spend them on either the empowered Signature or the Aegis heal.
+Elites raise a **guard** that soaks normal hits; Charge (or a parry) breaks it. Hrimgar wears **ice armor** — crack it with different setups, then finish him in the window. Dodge his glowing tiles (parry will not stop those).
 
-Hover over a hotbar slot to see its tooltip. You can also click a slot to use it.
+Hover a hotbar slot for a tooltip. Click a slot to use it.
